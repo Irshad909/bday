@@ -29,9 +29,11 @@ body {
   font-family: 'DM Sans', sans-serif;
   overflow-x: hidden;
   cursor: default;
+  /* GPU layer for entire body scroll */
+  -webkit-overflow-scrolling: touch;
 }
 
-/* ─── ANIMATED BG MESH ─── */
+/* ─── ANIMATED BG MESH — CSS only, no JS ─── */
 .bg-mesh {
   position: fixed; inset: 0; z-index: 0;
   background:
@@ -39,6 +41,7 @@ body {
     radial-gradient(ellipse 70% 50% at 90% 10%, rgba(155,39,175,0.2) 0%, transparent 60%),
     radial-gradient(ellipse 60% 40% at 50% 100%, rgba(255,45,122,0.15) 0%, transparent 60%),
     var(--deep);
+  will-change: filter;
   animation: meshShift 8s ease-in-out infinite alternate;
 }
 @keyframes meshShift {
@@ -46,17 +49,12 @@ body {
   100% { filter: hue-rotate(25deg); }
 }
 
-/* ─── NOISE GRAIN ─── */
-.grain {
-  position: fixed; inset: 0; z-index: 1;
-  pointer-events: none;
-  opacity: 0.03;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 200px 200px;
-}
-
 /* ─── CANVAS ─── */
-#c { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+#c {
+  position: fixed; inset: 0; z-index: 2;
+  pointer-events: none;
+  will-change: transform; /* own compositor layer */
+}
 
 /* ─── PAGE ─── */
 .page {
@@ -66,6 +64,8 @@ body {
   align-items: center;
   padding: 0 0 80px;
   overflow: hidden;
+  /* promote to own layer so canvas doesn't repaint with scroll */
+  transform: translateZ(0);
 }
 
 /* ─── TOP BANNER ─── */
@@ -79,6 +79,7 @@ body {
 .banner-dot {
   width: 6px; height: 6px; border-radius: 50%;
   background: var(--gold);
+  will-change: transform, opacity;
   animation: dotPulse 1.5s ease-in-out infinite;
 }
 .banner-dot:nth-child(2) { animation-delay: 0.2s; }
@@ -144,6 +145,7 @@ body {
   background: radial-gradient(ellipse at center, rgba(255,45,122,0.35) 0%, transparent 70%);
   filter: blur(20px);
   border-radius: 50%;
+  will-change: transform, opacity;
   animation: glowPulse 2.5s ease-in-out infinite;
 }
 @keyframes glowPulse { 0%,100% { opacity: 0.6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.15); } }
@@ -157,6 +159,7 @@ body {
   background: linear-gradient(135deg, var(--rose) 0%, #ff6eb4 40%, var(--violet) 80%, #c77dff 100%);
   background-size: 200%;
   -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  will-change: background-position;
   animation: nameShimmer 4s linear infinite;
   position: relative; z-index: 1;
   display: block;
@@ -174,6 +177,7 @@ body {
 .cake-ring {
   position: absolute; inset: 0; border-radius: 50%;
   border: 1.5px solid rgba(255,45,122,0.3);
+  will-change: transform;
   animation: ringRotate 12s linear infinite;
 }
 .cake-ring::before {
@@ -198,6 +202,7 @@ body {
 .cake-emoji {
   font-size: 4.5rem;
   filter: drop-shadow(0 0 24px rgba(249,200,70,0.6));
+  will-change: transform;
   animation: cakeFloat 3.5s ease-in-out infinite;
   position: relative; z-index: 2;
   display: block;
@@ -232,6 +237,7 @@ body {
   border-radius: 28px;
   padding: 28px 24px;
   backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
   box-shadow:
     0 0 0 1px rgba(255,45,122,0.1),
     0 20px 60px rgba(0,0,0,0.5),
@@ -239,6 +245,8 @@ body {
     0 0 80px rgba(155,39,175,0.08);
   animation: fadeUp 1s ease 0.3s both;
   position: relative; overflow: hidden;
+  /* contain paint to avoid full-page repaints */
+  contain: layout paint;
 }
 .card::before {
   content: '';
@@ -247,13 +255,13 @@ body {
   pointer-events: none;
   border-radius: inherit;
 }
-/* animated border glow */
 .card::after {
   content: '';
   position: absolute; inset: -1px;
   border-radius: inherit;
   background: conic-gradient(from var(--border-angle, 0deg), transparent 70%, rgba(255,45,122,0.6) 80%, transparent 90%);
   z-index: -1;
+  will-change: --border-angle;
   animation: borderSpin 6s linear infinite;
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -291,15 +299,18 @@ body {
   background: rgba(255,255,255,0.04);
   color: rgba(255,255,255,0.75);
   backdrop-filter: blur(8px);
-  transition: all 0.25s ease;
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 0.2s ease, background 0.2s ease;
   cursor: default;
   position: relative; overflow: hidden;
+  /* contain each pill's paint */
+  contain: layout paint;
 }
 .pill::before {
   content: '';
   position: absolute; inset: 0;
   background: linear-gradient(135deg, rgba(255,45,122,0.2), rgba(155,39,175,0.2));
-  opacity: 0; transition: opacity 0.25s;
+  opacity: 0; transition: opacity 0.2s;
   border-radius: inherit;
 }
 .pill:active::before { opacity: 1; }
@@ -325,8 +336,10 @@ body {
   cursor: pointer;
   overflow: hidden;
   box-shadow: 0 8px 32px rgba(255,45,122,0.5), 0 2px 0 rgba(255,255,255,0.1) inset;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: transform 0.15s ease;
+  will-change: transform;
   animation: btnGlow 3s ease-in-out infinite;
+  contain: layout paint;
 }
 .wish-btn::before {
   content: '';
@@ -365,7 +378,9 @@ body {
   padding: 16px 8px;
   text-align: center;
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   position: relative; overflow: hidden;
+  contain: layout paint;
 }
 .stat-box::before {
   content: '';
@@ -393,6 +408,7 @@ body {
   border-radius: 0 16px 16px 0;
   animation: fadeUp 1s ease 0.7s both;
   position: relative;
+  contain: layout paint;
 }
 .quote-mark {
   position: absolute; top: 12px; right: 16px;
@@ -425,6 +441,7 @@ body {
 .burst-dot {
   position: absolute;
   border-radius: 50%;
+  will-change: transform, opacity;
   animation: burstFly var(--dur) ease forwards;
 }
 @keyframes burstFly {
@@ -441,6 +458,7 @@ body {
 .cf {
   position: absolute;
   top: -12px;
+  will-change: transform, opacity;
   animation: cfFall linear infinite;
   border-radius: 2px;
 }
@@ -458,6 +476,7 @@ body {
   position: fixed; z-index: 50; border-radius: 50%;
   border: 2px solid rgba(255,45,122,0.6);
   pointer-events: none;
+  will-change: width, height, opacity;
   animation: rippleOut 0.7s ease forwards;
 }
 @keyframes rippleOut { from { width: 0; height: 0; opacity: 1; margin: 0; } to { width: 80px; height: 80px; margin: -40px; opacity: 0; } }
@@ -471,12 +490,16 @@ body {
   .pill:hover::before { opacity: 1; }
   .pill:hover { border-color: rgba(255,45,122,0.3); color: #fff; }
 }
+
+/* ─── REDUCE MOTION ─── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
 </style>
 </head>
 <body>
 
 <div class="bg-mesh"></div>
-<div class="grain"></div>
 <canvas id="c"></canvas>
 <div class="burst-container" id="burst"></div>
 <div class="confetti-fixed" id="cf"></div>
@@ -589,178 +612,240 @@ body {
 </div>
 
 <script>
-/* ─── CANVAS PARTICLES ─── */
+/* ─── CANVAS PARTICLES — mobile-optimised ─── */
 const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
+const ctx = canvas.getContext('2d', { alpha: true });
+
+// Detect low-end / mobile
+const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+const DPR = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
 
 function resize() {
-  canvas.width  = window.innerWidth;
-  canvas.height = window.innerHeight;
+  canvas.width  = Math.round(window.innerWidth  * DPR);
+  canvas.height = Math.round(window.innerHeight * DPR);
+  canvas.style.width  = window.innerWidth  + 'px';
+  canvas.style.height = window.innerHeight + 'px';
+  ctx.scale(DPR, DPR);
 }
 resize();
-window.addEventListener('resize', resize);
+window.addEventListener('resize', () => { resize(); });
 
-// Orbs
-const orbs = Array.from({length: 6}, (_, i) => ({
-  x: Math.random() * window.innerWidth,
-  y: Math.random() * window.innerHeight,
+const W = () => window.innerWidth;
+const H = () => window.innerHeight;
+
+// Fewer, simpler orbs on mobile
+const ORB_COUNT  = isMobile ? 3 : 6;
+const STAR_COUNT = isMobile ? 80 : 180;
+const FLY_COUNT  = isMobile ? 12 : 25;
+
+const orbs = Array.from({length: ORB_COUNT}, (_, i) => ({
+  x: Math.random() * W(),
+  y: Math.random() * H(),
   r: 60 + Math.random() * 100,
-  dx: (Math.random() - 0.5) * 0.3,
-  dy: (Math.random() - 0.5) * 0.3,
+  dx: (Math.random() - 0.5) * 0.25,
+  dy: (Math.random() - 0.5) * 0.25,
   hue: [330, 290, 310, 280, 350, 270][i],
   alpha: 0.04 + Math.random() * 0.04,
 }));
 
-// Stars
-const stars = Array.from({length: 180}, () => ({
-  x: Math.random() * window.innerWidth,
-  y: Math.random() * window.innerHeight,
+const stars = Array.from({length: STAR_COUNT}, () => ({
+  x: Math.random() * W(),
+  y: Math.random() * H(),
   r: Math.random() * 1.2 + 0.2,
   phase: Math.random() * Math.PI * 2,
-  speed: 0.003 + Math.random() * 0.006,
+  speed: 0.003 + Math.random() * 0.005,
 }));
 
-// Fireflies
-const flies = Array.from({length: 25}, () => ({
-  x: Math.random() * window.innerWidth,
-  y: Math.random() * window.innerHeight,
-  vx: (Math.random() - 0.5) * 0.5,
-  vy: (Math.random() - 0.5) * 0.5,
+const flyColors = ['#ff2d7a','#f9c846','#c77dff','#ffab40','#ff6eb4'];
+const flies = Array.from({length: FLY_COUNT}, () => ({
+  x: Math.random() * W(),
+  y: Math.random() * H(),
+  vx: (Math.random() - 0.5) * 0.4,
+  vy: (Math.random() - 0.5) * 0.4,
   r: 1.5 + Math.random() * 2,
   phase: Math.random() * Math.PI * 2,
-  color: ['#ff2d7a','#f9c846','#c77dff','#ffab40','#ff6eb4'][Math.floor(Math.random()*5)],
+  rgb: (() => {
+    const hex = flyColors[Math.floor(Math.random()*5)].slice(1);
+    return [parseInt(hex,16)>>16, (parseInt(hex,16)>>8)&255, parseInt(hex,16)&255];
+  })(),
 }));
 
 let t = 0;
-function draw() {
+let lastTime = 0;
+// Cap to ~40fps on mobile, 60fps on desktop
+const FPS_CAP = isMobile ? 40 : 60;
+const MS_PER_FRAME = 1000 / FPS_CAP;
+
+function draw(now) {
+  requestAnimationFrame(draw);
+  const delta = now - lastTime;
+  if (delta < MS_PER_FRAME) return; // throttle
+  lastTime = now - (delta % MS_PER_FRAME);
   t += 0.016;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const cw = window.innerWidth;
+  const ch = window.innerHeight;
+  ctx.clearRect(0, 0, cw, ch);
 
   // Orbs
-  orbs.forEach(o => {
+  for (let i = 0; i < orbs.length; i++) {
+    const o = orbs[i];
     o.x += o.dx; o.y += o.dy;
-    if (o.x < -o.r || o.x > canvas.width + o.r) o.dx *= -1;
-    if (o.y < -o.r || o.y > canvas.height + o.r) o.dy *= -1;
+    if (o.x < -o.r || o.x > cw + o.r) o.dx *= -1;
+    if (o.y < -o.r || o.y > ch + o.r) o.dy *= -1;
     const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r);
     g.addColorStop(0, `hsla(${o.hue},100%,60%,${o.alpha})`);
     g.addColorStop(1, 'transparent');
-    ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI*2);
-    ctx.fillStyle = g; ctx.fill();
-  });
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, o.r, 0, 6.2832);
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
 
-  // Stars
-  stars.forEach(s => {
-    const a = 0.3 + 0.7 * Math.abs(Math.sin(t * s.speed + s.phase));
-    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
-    ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fill();
-  });
+  // Stars — batch into single path per opacity bucket for fewer draw calls
+  const starBatches = {};
+  for (let i = 0; i < stars.length; i++) {
+    const s = stars[i];
+    const a = (0.3 + 0.7 * Math.abs(Math.sin(t * s.speed + s.phase))).toFixed(1);
+    if (!starBatches[a]) starBatches[a] = [];
+    starBatches[a].push(s);
+  }
+  for (const a in starBatches) {
+    ctx.fillStyle = `rgba(255,255,255,${a})`;
+    ctx.beginPath();
+    for (const s of starBatches[a]) {
+      ctx.moveTo(s.x + s.r, s.y);
+      ctx.arc(s.x, s.y, s.r, 0, 6.2832);
+    }
+    ctx.fill();
+  }
 
   // Fireflies
-  flies.forEach(f => {
-    f.x += f.vx + Math.sin(t * 0.5 + f.phase) * 0.3;
-    f.y += f.vy + Math.cos(t * 0.4 + f.phase) * 0.3;
-    if (f.x < 0) f.x = canvas.width;
-    if (f.x > canvas.width) f.x = 0;
-    if (f.y < 0) f.y = canvas.height;
-    if (f.y > canvas.height) f.y = 0;
+  for (let i = 0; i < flies.length; i++) {
+    const f = flies[i];
+    f.x += f.vx + Math.sin(t * 0.5 + f.phase) * 0.25;
+    f.y += f.vy + Math.cos(t * 0.4 + f.phase) * 0.25;
+    if (f.x < 0) f.x = cw;
+    if (f.x > cw) f.x = 0;
+    if (f.y < 0) f.y = ch;
+    if (f.y > ch) f.y = 0;
     const a = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.2 + f.phase));
-    const g2 = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 3);
-    g2.addColorStop(0, f.color.replace(')', `,${a})`).replace('rgb', 'rgba').replace('#', 'rgba(').replace(/^rgba\(([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2}),/, (m, r,g,b) => `rgba(${parseInt(r,16)},${parseInt(g,16)},${parseInt(b,16)},`));
-    // simple glow
-    ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 3, 0, Math.PI*2);
-    ctx.fillStyle = `rgba(255,255,255,${a * 0.06})`; ctx.fill();
-    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI*2);
-    ctx.fillStyle = `rgba(255,255,255,${a * 0.9})`; ctx.fill();
-  });
-
-  requestAnimationFrame(draw);
+    // skip radial gradient for fireflies on mobile — just a solid dot
+    if (isMobile) {
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, 6.2832);
+      ctx.fillStyle = `rgba(${f.rgb[0]},${f.rgb[1]},${f.rgb[2]},${a.toFixed(2)})`;
+      ctx.fill();
+    } else {
+      const g2 = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 3);
+      g2.addColorStop(0, `rgba(${f.rgb[0]},${f.rgb[1]},${f.rgb[2]},${(a*0.7).toFixed(2)})`);
+      g2.addColorStop(1, 'transparent');
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 3, 0, 6.2832);
+      ctx.fillStyle = g2; ctx.fill();
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832);
+      ctx.fillStyle = `rgba(255,255,255,${(a * 0.9).toFixed(2)})`; ctx.fill();
+    }
+  }
 }
-draw();
+requestAnimationFrame(draw);
 
-/* ─── CONFETTI ─── */
+/* ─── CONFETTI — reduced count on mobile ─── */
 const cfWrap = document.getElementById('cf');
 const cfColors = ['#ff2d7a','#f9c846','#c77dff','#ffab40','#7df9ff','#ff6eb4','#fff'];
-for (let i = 0; i < 40; i++) {
+const CF_COUNT = isMobile ? 22 : 40;
+// Use DocumentFragment for single DOM insertion
+const frag = document.createDocumentFragment();
+for (let i = 0; i < CF_COUNT; i++) {
   const el = document.createElement('div');
   el.className = 'cf';
   const size = 4 + Math.random() * 6;
   el.style.cssText = `
-    left: ${Math.random()*100}%;
-    width: ${size}px; height: ${size}px;
-    background: ${cfColors[Math.floor(Math.random()*cfColors.length)]};
-    border-radius: ${Math.random() > 0.4 ? '50%' : '2px'};
-    animation-duration: ${5 + Math.random() * 7}s;
-    animation-delay: ${Math.random() * 8}s;
-    --rot: ${(Math.random() * 720 - 360)}deg;
-    opacity: ${0.5 + Math.random() * 0.5};
+    left:${Math.random()*100}%;
+    width:${size}px;height:${size}px;
+    background:${cfColors[Math.floor(Math.random()*cfColors.length)]};
+    border-radius:${Math.random()>0.4?'50%':'2px'};
+    animation-duration:${5+Math.random()*7}s;
+    animation-delay:${Math.random()*8}s;
+    --rot:${(Math.random()*720-360)}deg;
+    opacity:${0.5+Math.random()*0.5};
   `;
-  cfWrap.appendChild(el);
+  frag.appendChild(el);
 }
+cfWrap.appendChild(frag);
 
 /* ─── TOUCH RIPPLE ─── */
 document.addEventListener('touchstart', e => {
-  const t = e.touches[0];
+  const touch = e.touches[0];
   const r = document.createElement('div');
   r.className = 'ripple';
-  r.style.left = t.clientX + 'px';
-  r.style.top  = t.clientY + 'px';
+  r.style.left = touch.clientX + 'px';
+  r.style.top  = touch.clientY + 'px';
   document.body.appendChild(r);
   setTimeout(() => r.remove(), 700);
 }, { passive: true });
 
 /* ─── WISH BUTTON ─── */
 const emojis = ['💖','💗','💓','💝','✨','🌸','🎉','⭐','🌟','🦋','🌺','💫'];
-const colors = ['#ff2d7a','#f9c846','#c77dff','#ffab40','#ff6eb4','#7df9ff'];
+const burstColors = ['#ff2d7a','#f9c846','#c77dff','#ffab40','#ff6eb4','#7df9ff'];
+const BURST_EMOJI = isMobile ? 14 : 24;
+const BURST_DOTS  = isMobile ? 10 : 18;
 
 function triggerWish(e) {
   const btn  = document.getElementById('wishBtn');
   const wrap = document.getElementById('burst');
-  const cx   = e ? e.clientX : btn.getBoundingClientRect().left + btn.offsetWidth/2;
-  const cy   = e ? e.clientY : btn.getBoundingClientRect().top  + btn.offsetHeight/2;
+  const rect = btn.getBoundingClientRect();
+  const cx   = e ? e.clientX : rect.left + rect.width / 2;
+  const cy   = e ? e.clientY : rect.top  + rect.height / 2;
 
-  // Emoji burst
-  for (let i = 0; i < 24; i++) {
+  const frag2 = document.createDocumentFragment();
+
+  for (let i = 0; i < BURST_EMOJI; i++) {
     const el = document.createElement('div');
+    const dur = (0.8 + Math.random()*0.6).toFixed(2);
     el.style.cssText = `
-      position: absolute;
-      font-size: ${0.8 + Math.random() * 1.2}rem;
-      left: ${cx}px; top: ${cy}px;
-      pointer-events: none;
-      animation: burstFly ${0.8 + Math.random()*0.6}s ease forwards;
-      --tx: ${(Math.random()-0.5)*280}px;
-      --ty: ${-(60 + Math.random()*160)}px;
-      --dur: ${0.8 + Math.random()*0.6}s;
-      animation-delay: ${Math.random()*0.2}s;
-      z-index: 200;
+      position:absolute;
+      font-size:${0.8+Math.random()*1.2}rem;
+      left:${cx}px;top:${cy}px;
+      pointer-events:none;
+      will-change:transform,opacity;
+      animation:burstFly ${dur}s ease forwards;
+      --tx:${((Math.random()-0.5)*280).toFixed(0)}px;
+      --ty:${-(60+Math.random()*160).toFixed(0)}px;
+      --dur:${dur}s;
+      animation-delay:${(Math.random()*0.2).toFixed(2)}s;
+      z-index:200;
     `;
     el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
-    wrap.appendChild(el);
+    frag2.appendChild(el);
     setTimeout(() => el.remove(), 1600);
   }
 
-  // Dot burst
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < BURST_DOTS; i++) {
     const d = document.createElement('div');
     const size = 4 + Math.random() * 8;
+    const dur2 = (0.6 + Math.random()*0.5).toFixed(2);
     d.style.cssText = `
-      position: absolute; border-radius: 50%;
-      width: ${size}px; height: ${size}px;
-      left: ${cx}px; top: ${cy}px;
-      background: ${colors[Math.floor(Math.random()*colors.length)]};
-      animation: burstFly ${0.6 + Math.random()*0.5}s ease forwards;
-      --tx: ${(Math.random()-0.5)*200}px;
-      --ty: ${-(40 + Math.random()*120)}px;
-      --dur: ${0.6 + Math.random()*0.5}s;
-      z-index: 200;
+      position:absolute;border-radius:50%;
+      width:${size.toFixed(0)}px;height:${size.toFixed(0)}px;
+      left:${cx}px;top:${cy}px;
+      background:${burstColors[Math.floor(Math.random()*burstColors.length)]};
+      will-change:transform,opacity;
+      animation:burstFly ${dur2}s ease forwards;
+      --tx:${((Math.random()-0.5)*200).toFixed(0)}px;
+      --ty:${-(40+Math.random()*120).toFixed(0)}px;
+      --dur:${dur2}s;
+      z-index:200;
     `;
-    wrap.appendChild(d);
+    frag2.appendChild(d);
     setTimeout(() => d.remove(), 1200);
   }
 
+  wrap.appendChild(frag2);
+
   btn.textContent = '🎉 Happy Birthday Sharmina! 🎉';
-  btn.style.background = 'linear-gradient(135deg, #f9c846, #ffab40, #ff2d7a)';
+  btn.style.background = 'linear-gradient(135deg,#f9c846,#ffab40,#ff2d7a)';
   setTimeout(() => {
-    btn.textContent = '🎊 Celebrate Sharmina!';
+    btn.innerHTML = '🎊 &nbsp;Celebrate Sharmina!';
     btn.style.background = '';
   }, 3000);
 }
